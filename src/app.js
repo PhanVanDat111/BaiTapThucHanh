@@ -4,6 +4,10 @@ import http from 'node:http';
 export function createApp({ now }) {
   const bookings = [];
 
+  function hasNotStarted(booking) {
+    return `${booking.date}T${booking.start}` > now();
+  }
+
   return http.createServer(async (req, res) => {
     const send = (status, body) => {
       res.writeHead(status, { 'content-type': 'application/json' });
@@ -31,6 +35,9 @@ export function createApp({ now }) {
     if (req.method === 'POST' && cancel) {
       const booking = bookings.find((b) => b.id === Number(cancel[1]));
       if (!booking) return send(404, { error: 'Không tìm thấy lịch' });
+      if (!hasNotStarted(booking)) {
+        return send(409, { error: 'Không thể hủy lịch đã bắt đầu' });
+      }
       booking.status = 'Đã hủy';
       return send(200, booking);
     }
